@@ -287,21 +287,28 @@ class SP3BController extends CI_Controller
     {
         $lcskpd = $_REQUEST['kdskpd'];
         $jeniscetakan = $_REQUEST['jnsspp'];
-        $nomerspp = $_REQUEST['nomerspp'];
+        $nomerspp = isset($_GET['nomerspp']) ? $_GET['nomerspp'] : '';
+        $no_lpj     = isset($_GET['cspp']) ? $_GET['cspp'] : '';
         $tgl1 = $_REQUEST['tgl1'];
         $tgl2 = $_REQUEST['tgl2'];
-        $no_lpj = $_REQUEST['cspp'];
+        // $no_lpj = $_REQUEST['cspp'] ?? '';
         $tglttd = $_REQUEST['tglttd'];
+        $mode = $this->input->get('mode');
         //TTD
         $ttd1 = $this->input->get('ttd');
         $ttd2 = $this->input->get('ttd_2');
         $datalpj = $this->db->query("SELECT * FROM bok_trhlpj WHERE kd_skpd='$lcskpd' AND no_lpj='$no_lpj'")->row();
         if ($jeniscetakan == '0') {
             $judul = 'Surat Permintaan Pengesahan Pendapatan dan Belanja (SP3B) BOK';
-            $judul1 = $datalpj->no_sp3b;
+            $judul1 = ($mode=='periode')
+    ? "Periode $tgl1 s/d $tgl2"
+    : "NOMOR : ".$datalpj->no_lpj;
         } else if ($jeniscetakan == '1') {
             $judul = 'Laporan Pertanggungjawaban (LPJ) BOK';
-            $judul1 = $datalpj->no_lpj;
+            // $judul1 = $datalpj->no_lpj;
+            $judul1 = ($mode=='periode')
+            ? "Periode $tgl1 s/d $tgl2"
+            : "NOMOR : ".$datalpj->no_lpj;
         }
 
         //echo $tgl1;
@@ -321,8 +328,22 @@ class SP3BController extends CI_Controller
 
         // $this->db->query("recall_skpd_bok '$lcskpd'");
 
-        $datalpj = $this->db->query("SELECT * FROM bok_trhlpj WHERE kd_skpd='$lcskpd' AND no_lpj='$no_lpj'")->row();
-
+        // $datalpj = $this->db->query("SELECT * FROM bok_trhlpj WHERE kd_skpd='$lcskpd' AND no_lpj='$no_lpj'")->row();
+        if($mode=='periode'){
+            $datalpj = $this->db->query("
+                SELECT MIN(tgl_awal) tgl_awal, MAX(tgl_akhir) tgl_akhir
+                FROM bok_trhlpj
+                WHERE kd_skpd='$lcskpd'
+                AND tgl_awal >= '$tgl1'
+                AND tgl_akhir <= '$tgl2'
+            ")->row();
+        }else{
+            $datalpj = $this->db->query("
+                SELECT * FROM bok_trhlpj 
+                WHERE kd_skpd='$lcskpd' 
+                AND no_lpj='$no_lpj'
+            ")->row();
+        }
         $nilaisebelumnya = $this->db->query("SELECT
             SUM(CASE WHEN source.jenis = 1 THEN nilai ELSE 0 END) AS penerimaan,
             SUM(CASE WHEN source.jenis = 2 THEN nilai ELSE 0 END) AS pengeluaran,
@@ -367,8 +388,10 @@ class SP3BController extends CI_Controller
         $data2 = " SELECT kd_skpd,nm_skpd from ms_skpd_jkn
         WHERE kd_skpd = '$lcskpd'";
         $hasi = $this->db->query($data2);
-
-        $nialipend = $this->db->query("SELECT SUM(x.nilai_pendapatan) as nilai_pendapatan,SUM(x.nilai_pengeluaran) as nilai_pengeluaran FROM(SELECT (CASE LEFT(b.kd_rek6,1) WHEN '4' THEN SUM(b.nilai) ELSE 0 END) as nilai_pendapatan, (CASE LEFT(b.kd_rek6,1) WHEN '5' THEN SUM(b.nilai) ELSE 0 END) as nilai_pengeluaran FROM bok_trhlpj a INNER JOIN bok_trlpj b ON b.kd_skpd=a.kd_skpd AND b.no_lpj=a.no_lpj WHERE a.kd_skpd='$lcskpd' AND a.no_lpj='$no_lpj' GROUP BY b.kd_rek6)x")->row();
+        $whereLPJ = ($mode=='periode')
+        ? "AND a.tgl_lpj BETWEEN '$tgl1' AND '$tgl2'"
+        : "AND a.no_lpj='$no_lpj'";
+        $nialipend = $this->db->query("SELECT SUM(x.nilai_pendapatan) as nilai_pendapatan,SUM(x.nilai_pengeluaran) as nilai_pengeluaran FROM(SELECT (CASE LEFT(b.kd_rek6,1) WHEN '4' THEN SUM(b.nilai) ELSE 0 END) as nilai_pendapatan, (CASE LEFT(b.kd_rek6,1) WHEN '5' THEN SUM(b.nilai) ELSE 0 END) as nilai_pengeluaran FROM bok_trhlpj a INNER JOIN bok_trlpj b ON b.kd_skpd=a.kd_skpd AND b.no_lpj=a.no_lpj WHERE a.kd_skpd='$lcskpd' $whereLPJ  GROUP BY b.kd_rek6)x")->row();
         $h = 0;
         foreach ($hasi->result_array() as $row) {
             $h++;
@@ -392,7 +415,7 @@ class SP3BController extends CI_Controller
             <TD style="border-left:none;text-align: center;">
                    <align="center"><b>PEMERINTAH KABUPATEN MELAWI</b><br>
                     <b>' . $judul . '<b><br>
-                    Nomor : ' . $judul1 . '</align>                                                               
+                     ' . $judul1 . '</align>                                                               
          </TD>
         </TR>                   
         </TABLE>';
@@ -469,23 +492,24 @@ class SP3BController extends CI_Controller
 
     </TR>';
 
-
-            $data4 = " SELECT
-	'4' AS kode,
-	a.no_lpj AS no_lpj,
-	a.kd_sub_kegiatan AS kd_sub_kegiatan,
-	a.kd_rek6 AS kd_rek6,
-	( SELECT nm_rek6 FROM ms_rek6 WHERE kd_rek6 = a.kd_rek6 ) AS nm_rek6,
-	 sum(nilai) AS jumlah
-    --  nilai AS jumlah 
-    FROM
-	bok_trlpj a
-	JOIN bok_trhlpj b ON a.no_lpj = b.no_lpj 
-    WHERE
-	a.kd_skpd = '$lcskpd' 
-	AND b.no_lpj = '$no_lpj' 
-	AND LEFT ( a.kd_rek6, 1 ) = '4'
-    group by a.no_lpj,a.kd_sub_kegiatan,a.kd_rek6 
+    $whereLPJDetail = ($mode=='periode')
+    ? "AND b.tgl_lpj BETWEEN '$tgl1' AND '$tgl2'"
+    : "AND b.no_lpj='$no_lpj'";
+    $data4 = "
+    SELECT
+        '4' AS kode,
+        a.kd_sub_kegiatan,
+        a.kd_rek6,
+        MAX(ms_rek6.nm_rek6) AS nm_rek6,
+        SUM(a.nilai) AS jumlah
+    FROM bok_trlpj a
+    JOIN bok_trhlpj b ON a.no_lpj = b.no_lpj
+    LEFT JOIN ms_rek6 ON ms_rek6.kd_rek6 = a.kd_rek6
+    WHERE a.kd_skpd = '$lcskpd'
+    $whereLPJDetail
+    AND LEFT(a.kd_rek6,1) = '4'
+    GROUP BY a.kd_sub_kegiatan,a.kd_rek6
+    ORDER BY a.kd_sub_kegiatan,a.kd_rek6
     ";
 
             // $data4 = "SELECT 
@@ -504,22 +528,38 @@ class SP3BController extends CI_Controller
             //         a.kd_rek6,
             //         a.no_lpj"; 
 
-
-            $data5 = "SELECT
-            '5' as kode_5,
-            a.no_lpj as no_lpj,
-            a.kd_sub_kegiatan as kd_sub_kegiatan,
-            a.kd_rek6 as kd_rek6,
-            (select nm_rek6 from ms_rek6 where kd_rek6 = a.kd_rek6) as nm_rek6,
-            sum(nilai) AS jumlah
-            -- nilai AS jumlah  
-        FROM
-            bok_trlpj a
-            JOIN bok_trhlpj b ON a.no_lpj = b.no_lpj
-            where a.kd_skpd = '$lcskpd' and b.no_lpj = '$no_lpj' 
-            and left(a.kd_rek6, 1) = '5'
-            group by a.no_lpj,a.kd_sub_kegiatan,a.kd_rek6
-            ";
+            //sebelumnya per lpj
+        //     $data5 = "SELECT
+        //     '5' as kode_5,
+        //     a.no_lpj as no_lpj,
+        //     a.kd_sub_kegiatan as kd_sub_kegiatan,
+        //     a.kd_rek6 as kd_rek6,
+        //     (select nm_rek6 from ms_rek6 where kd_rek6 = a.kd_rek6) as nm_rek6,
+        //     sum(nilai) AS jumlah
+        //     -- nilai AS jumlah  
+        // FROM
+        //     bok_trlpj a
+        //     JOIN bok_trhlpj b ON a.no_lpj = b.no_lpj
+        //     where a.kd_skpd = '$lcskpd' and b.no_lpj = '$no_lpj' 
+        //     and left(a.kd_rek6, 1) = '5'
+        //     group by a.no_lpj,a.kd_sub_kegiatan,a.kd_rek6
+        //     ";
+        $data5 = "
+        SELECT
+            '5' AS kode,
+            a.kd_sub_kegiatan,
+            a.kd_rek6,
+            MAX(ms_rek6.nm_rek6) AS nm_rek6,
+            SUM(a.nilai) AS jumlah
+        FROM bok_trlpj a
+        JOIN bok_trhlpj b ON a.no_lpj = b.no_lpj
+        LEFT JOIN ms_rek6 ON ms_rek6.kd_rek6 = a.kd_rek6
+        WHERE a.kd_skpd = '$lcskpd'
+        $whereLPJDetail
+        AND LEFT(a.kd_rek6,1) = '5'
+        GROUP BY a.kd_sub_kegiatan,a.kd_rek6
+        ORDER BY a.kd_sub_kegiatan,a.kd_rek6
+        ";
 
 
             // $data4 = " SELECT left (b.kd_rek5,16) as kode1,b.nm_rek5 as nama1, sum(b.nilai) AS pendapatan 

@@ -200,7 +200,19 @@
         function keluar() {
             $("#dialog-modal").dialog('close');
         }
-
+        $(document).ready(function(){
+            function togglePeriode(){
+            if($('#mode_cetak').val() === 'periode'){
+                $('#periodeRow').show();
+                $('#cspp').val('').prop('disabled', true);
+            }else{
+                $('#periodeRow').hide();
+                $('#cspp').prop('disabled', false);
+            }
+        }
+        $('#mode_cetak').change(togglePeriode);
+            togglePeriode();
+        });
         function get(nomer, kode, tgllpj, cket, status_lpj, tgl_awal, tgl_akhir, nmskpd, no_sp3b) {
 
             $("#save").html('Update');
@@ -450,19 +462,60 @@
         }
 
         function openWindow(url) {
-            var vnospp = document.getElementById('cspp').value;
-            var kode = $('#skpd').val();
-            var cspp = $('#cspp').val();
-            var tglq = $('#dd1').datebox('getValue');
-            var tglr = $('#dd2').datebox('getValue');
-            var jns = $('#jenis').val();
-            var tglttd = $('#ddd').datebox('getValue');
-            var ttd = $('#ttd1').combogrid('getValue');
-            var ttd_2 = $('#ttd2').combogrid('getValue');
 
-            lc = "?nomerspp=" + vnospp + "&kdskpd=" + kode + "&jnsspp=" + jns + "&cspp=" + cspp + "&tgl1=" + tglq + "&tgl2=" + tglr + "&tglttd=" + tglttd + "&ttd=" + ttd + "&ttd_2=" + ttd_2;
-            window.open(url + lc, '_blank');
-            window.focus();
+            var mode   = $('#mode_cetak').val();
+            var kode   = $('#skpd').val();
+            var jns    = $('#jenis').val();
+            var cspp   = $('#cspp').val();
+            var tglttd = $('#ddd').datebox('getValue');
+            var ttd    = $('#ttd1').combogrid('getValue');
+            var ttd_2  = $('#ttd2').combogrid('getValue');
+
+            var vnospp = ''; // tetap kosong
+
+            var tgl1, tgl2;
+
+            if(mode === 'periode'){
+
+                // ambil dari input periode
+                tgl1 = $('#tgl1').val();
+                tgl2 = $('#tgl2').val();
+
+                if(!tgl1 || !tgl2){
+                    alert('Tanggal periode wajib diisi!');
+                    return;
+                }
+
+                cspp = ''; // LPJ tidak dipakai
+
+            }else{
+
+            // ambil dari tanggal LPJ
+            tgl1 = $('#dd1').datebox('getValue');
+            tgl2 = $('#dd2').datebox('getValue');
+
+            if(!cspp){
+                alert('Nomor LPJ wajib dipilih!');
+                return;
+            }
+        }
+
+        var lc = "?nomerspp=" + encodeURIComponent(vnospp)
+            + "&kdskpd=" + encodeURIComponent(kode)
+            + "&jnsspp=" + encodeURIComponent(jns)
+            + "&cspp=" + encodeURIComponent(cspp)
+            + "&mode=" + encodeURIComponent(mode)
+            + "&tgl1=" + encodeURIComponent(tgl1)
+            + "&tgl2=" + encodeURIComponent(tgl2)
+            + "&tglttd=" + encodeURIComponent(tglttd)
+            + "&ttd=" + encodeURIComponent(ttd)
+            + "&ttd_2=" + encodeURIComponent(ttd_2);
+
+        var win = window.open(url + lc, '_blank');
+
+            if(!win){
+                alert("Popup diblokir browser");
+            }
         }
 
         function get_skpd() {
@@ -1087,6 +1140,23 @@
                             <option value="0"> SP3B</option>
                             <option value="1"> LPJ</option>
                             <option value="2"> Lampiran</option>
+                        </select>
+                    </td>
+                </tr>
+                <tr>
+                    <td>Jenis</td>
+                    <td>
+                    <select id="mode_cetak">
+                            <option value="periode">Periode</option>
+                            <option value="lpj">Per LPJ</option>
+                        </select>
+                    </td>
+                </tr>
+                <tr id="periodeRow" style="display:none;">
+                    <td>Periode :</td>
+                    <td>
+                        <input type="date" id="tgl1" style="width:120px;"> s/d
+                        <input type="date" id="tgl2" style="width:120px;">
                     </td>
                 </tr>
 

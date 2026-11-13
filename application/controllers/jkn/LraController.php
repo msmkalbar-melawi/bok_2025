@@ -9,12 +9,44 @@ class LraController extends CI_Controller
         parent::__construct();
         
     }
+    // public function index()
+    // {
+    //     $data['anggaran'] = $this->db->query("SELECT 
+    //         a.jns_ang AS kode,
+    //         (SELECT b.nama FROM tb_status_anggaran AS b WHERE b.kode = a.jns_ang ) AS nama
+    //         FROM bok_trdrka AS a GROUP BY jns_ang
+    //         ORDER BY kode
+    //     ")->result();
+
+    //     $data['page_title'] = 'LRA JKN BOK';
+    //     $this->template->set('title', 'LRA JKN BOK');
+    //     $this->template->load('template', 'jkn/lra/index', $data);
+    // }
+    private function isAdmin() {
+        $username = strtolower($this->session->userdata('Display_name')); 
+    
+        return strpos($username, 'admin') === 0 || strpos($username, 'akuntansi') === 0;
+    }
     public function index()
     {
-        $data['anggaran'] = $this->db->query("SELECT 
-            a.jns_ang AS kode,
-            (SELECT b.nama FROM tb_status_anggaran AS b WHERE b.kode = a.jns_ang ) AS nama
-            FROM bok_trdrka AS a GROUP BY jns_ang
+        $is_admin = $this->isAdmin();
+
+        $data['is_admin'] = $is_admin;
+
+        if ($is_admin) {
+            $data['list_skpd'] = $this->db->query("
+                SELECT kd_skpd, nm_skpd
+                FROM ms_skpd_jkn
+                ORDER BY nm_skpd
+            ")->result();
+        }
+
+        $data['anggaran'] = $this->db->query("
+            SELECT 
+                a.jns_ang AS kode,
+                (SELECT b.nama FROM tb_status_anggaran b WHERE b.kode = a.jns_ang) AS nama
+            FROM bok_trdrka a
+            GROUP BY jns_ang
             ORDER BY kode
         ")->result();
 
@@ -66,60 +98,94 @@ class LraController extends CI_Controller
     public function laporan()
     {
         $this->load->model('laporan','lra');
-        $kd_skpd = $this->session->userdata('kdskpd');
-        $tahun  = $this->session->userdata('pcThang');
-        $print = $_GET['ctk'];
-        $periode1 = $_GET['periode1'];
-        $periode2 = $_GET['periode2'];
-        $tgl_ttd = $_GET['tgl_ttd'];
-        $ttd = $_GET['ttd'];
-        $jenis = $_GET['jenis'];
-        $dataisian = true;
-        $datattd = $this->db->query("SELECT * FROM ms_ttd WHERE kd_skpd='$kd_skpd' AND id='$ttd'")->row();
-        $anggaran = $_GET['anggaran'];
-        // echo ($periode2);
 
+        $username  = $this->session->userdata('Display_name');
+        $is_admin  = stripos($username, 'admin') !== false;
+        $tahun     = $this->session->userdata('pcThang');
 
-        if ($jenis == 'jkn') {
-            $judul = 'KAPITASI JKN';
-            $dataisian = $this->lra
-                ->skpd($kd_skpd)
-                ->periode([$periode1,$periode2])
-                ->jenisAnggaran($anggaran)
-                ->rekening(6)
-                ->union()
-                ->rekening(5)
-                ->union()
-                ->rekening(4)
-                ->union()
-                ->rekening(3)
-                ->union()
-                ->rekening(2)
-                ->get();
-            $nm_skpd = $this->db->query("SELECT nm_skpd FROM ms_skpd_jkn WHERE kd_skpd='$kd_skpd'")->row();
-        } else if ($jenis == 'bok') {
-            $judul = 'BOK';
-            $dataisian = $this->lra
-                ->type('bok')
-                ->skpd($kd_skpd)
-                ->periode([$periode1,$periode2])
-                ->jenisAnggaran($anggaran)
-                ->rekening(6)
-                ->union()
-                ->rekening(5)
-                ->union()
-                ->rekening(4)
-                ->union()
-                ->rekening(3)
-                ->union()
-                ->rekening(2)
-                ->get();
-            $nm_skpd = $this->db->query("SELECT nm_skpd FROM ms_skpd_jkn WHERE kd_skpd='$kd_skpd'")->row();
+        $print     = $this->input->get('ctk');
+        $periode1  = $this->input->get('periode1');
+        $periode2  = $this->input->get('periode2');
+        $tgl_ttd   = $this->input->get('tgl_ttd');
+        $ttd       = $this->input->get('ttd');
+        $jenis     = $this->input->get('jenis');
+        $anggaran  = $this->input->get('anggaran');
+        $kd_skpd_req = $this->input->get('kd_skpd');
+        $semua       = $this->input->get('semua');
+
+        // ========================
+        // Tentukan daftar SKPD
+        // ========================
+        if ($is_admin && $semua == '1') {
+
+            $skpd_list = $this->db->query("
+                SELECT kd_skpd 
+                FROM ms_skpd_jkn 
+                ORDER BY kd_skpd
+            ")->result();
+
+            $nama_skpd_label = "SELURUH FKTP";
+
+        } else {
+
+            if ($is_admin && !empty($kd_skpd_req)) {
+                $kd_skpd = $kd_skpd_req;
+            } else {
+                $kd_skpd = $this->session->userdata('kdskpd');
+            }
+
+            $skpd_list = [(object)['kd_skpd' => $kd_skpd]];
+
+            $nm = $this->db->query("
+                SELECT nm_skpd 
+                FROM ms_skpd_jkn 
+                WHERE kd_skpd='$kd_skpd'
+            ")->row();
+
+            $nama_skpd_label = strtoupper($nm->nm_skpd);
         }
 
-        $cRet = '';
+        // ========================
+        // Ambil Data & Agregasi
+        // ========================
+        $dataGabungan = [];
 
-        $cRet .= "<table style=\"border-collapse:collapse;font-family: Times New Roman; font-size:12px\" width=\"100%\" align=\"center\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">
+        foreach ($skpd_list as $row) {
+
+            $query = $this->lra
+                ->type($jenis)
+                ->skpd($row->kd_skpd)
+                ->periode([$periode1,$periode2])
+                ->jenisAnggaran($anggaran)
+                ->rekening(6)->union()
+                ->rekening(5)->union()
+                ->rekening(4)->union()
+                ->rekening(3)->union()
+                ->rekening(2)
+                ->get();
+
+            foreach ($query->result_array() as $r) {
+
+                $key = $r['kd_sub_kegiatan'].'|'.$r['kd_rek6'];
+
+                if (!isset($dataGabungan[$key])) {
+                    $dataGabungan[$key] = $r;
+                } else {
+                    $dataGabungan[$key]['anggaran'] += $r['anggaran'];
+                    $dataGabungan[$key]['realisasi'] += $r['realisasi'];
+                }
+            }
+        }
+
+        // ========================
+        // Data TTD
+        // ========================
+        $datattd = $this->db->query("SELECT * FROM ms_ttd WHERE id='$ttd'")->row();
+
+        // ================= HEADER =================
+        $judul = ($jenis == 'jkn') ? 'KAPITASI JKN' : 'BOK';
+
+        $cRet = "<table style=\"border-collapse:collapse;font-family: Times New Roman; font-size:12px\" width=\"100%\" align=\"center\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">
         <tr>
             <td align=\"center\" style=\"font-size:14px\" width=\"93%\">&nbsp;</td>
             </tr>
@@ -132,80 +198,66 @@ class LraController extends CI_Controller
             </table>
             ";
 
-        $cRet .= "<table style=\"border-collapse:collapse;\" width=\"100%\" align=\"center\" border=\"1\" cellspacing=\"1\" cellpadding=\"1\">
-        <tr>
-            <td align=\"center\" colspan=\"16\" style=\"font-size:14px;border: solid 1px white;\"><b>LAPORAN REALISASI DANA $judul PADA FKTP " . strtoupper($nm_skpd->nm_skpd) . "</b></td>
-        </tr>
-        <tr>
-            <td align=\"left\" colspan=\"12\" style=\"font-size:12px;border: solid 1px white;\">&nbsp;</td>
-            <td align=\"left\" colspan=\"4\" style=\"font-size:12px;border: solid 1px white;\"></td>
-        </tr>
-        <tr>
-            <td align=\"left\" colspan=\"12\" style=\"font-size:12px;border: solid 1px white;\">&nbsp;</td>
-            <td align=\"left\" colspan=\"4\" style=\"font-size:12px;border: solid 1px white;\"></td>
-        </tr>
-        </table>
-        <table style=\"border-collapse:collapse; border-color: black;\" width=\"100%\" align=\"center\" border=\"1\" cellspacing=\"1\" cellpadding=\"1\" >
-        <thead> 
-        <tr>
-        <td align=\"center\" width=\"20%\" style=\"font-size:12px;font-weight:bold;\">Sub Kegiatan</td>
-            <td align=\"center\" width=\"10%\" style=\"font-size:12px;font-weight:bold;\">Kode Rekening</td>
-            <td align=\"center\" width=\"28%\" style=\"font-size:12px;font-weight:bold\">Nama Rekening</td>
+            $cRet .= "<table style=\"border-collapse:collapse;\" width=\"100%\" align=\"center\" border=\"1\" cellspacing=\"1\" cellpadding=\"1\">
+            <tr>
+                <td align=\"center\" colspan=\"16\" style=\"font-size:14px;border: solid 1px white;\"> <b>LAPORAN REALISASI DANA $judul PADA FKTP $nama_skpd_label</b></td>
+            </tr>
+            <tr>
+                <td align=\"left\" colspan=\"12\" style=\"font-size:12px;border: solid 1px white;\">&nbsp;</td>
+                <td align=\"left\" colspan=\"4\" style=\"font-size:12px;border: solid 1px white;\"></td>
+            </tr>
+            <tr>
+                <td align=\"left\" colspan=\"12\" style=\"font-size:12px;border: solid 1px white;\">&nbsp;</td>
+                <td align=\"left\" colspan=\"4\" style=\"font-size:12px;border: solid 1px white;\"></td>
+            </tr>
+            </table>
+            <table style=\"border-collapse:collapse; border-color: black;\" width=\"100%\" align=\"center\" border=\"1\" cellspacing=\"1\" cellpadding=\"1\" >
+            <thead> 
+            <tr>
+            <td align=\"center\" width=\"20%\" style=\"font-size:12px;font-weight:bold;\">Sub Kegiatan</td>
+                <td align=\"center\" width=\"10%\" style=\"font-size:12px;font-weight:bold;\">Kode Rekening</td>
+                <td align=\"center\" width=\"28%\" style=\"font-size:12px;font-weight:bold\">Nama Rekening</td>
+    
+                <td align=\"center\" width=\"12%\" style=\"font-size:12px;font-weight:bold\">Jumlah Anggaran(Rp)</td>
+                <td align=\"center\" width=\"12%\" style=\"font-size:12px;font-weight:bold\">Jumlah Realisasi(Rp)</td>
+                <td align=\"center\" width=\"10%\" style=\"font-size:12px;font-weight:bold\">Selisih/Kurang</td>
+                <td align=\"center\" width=\"5%\" style=\"font-size:12px;font-weight:bold\">%</td>
+            </tr>
+            <tr>
+            <td align=\"center\"  style=\"font-size:12px;border-top:solid 1px black\">1</td>
+            <td align=\"center\"  style=\"font-size:12px;border-top:solid 1px black\">1</td>
+            <td align=\"center\"  style=\"font-size:12px;border-top:solid 1px black\">2</td>
+            <td align=\"center\"  style=\"font-size:12px;border-top:solid 1px black\">3</td>
+            <td align=\"center\"  style=\"font-size:12px;border-top:solid 1px black\">4</td>
+            <td align=\"center\"  style=\"font-size:12px;border-top:solid 1px black\">5</td>
+            <td align=\"center\"  style=\"font-size:12px;border-top:solid 1px black\">6</td>
+            </tr>
+            </thead>";
 
-            <td align=\"center\" width=\"12%\" style=\"font-size:12px;font-weight:bold\">Jumlah Anggaran(Rp)</td>
-            <td align=\"center\" width=\"12%\" style=\"font-size:12px;font-weight:bold\">Jumlah Realisasi(Rp)</td>
-            <td align=\"center\" width=\"10%\" style=\"font-size:12px;font-weight:bold\">Selisih/Kurang</td>
-            <td align=\"center\" width=\"5%\" style=\"font-size:12px;font-weight:bold\">%</td>
-        </tr>
-        <tr>
-        <td align=\"center\"  style=\"font-size:12px;border-top:solid 1px black\">1</td>
-        <td align=\"center\"  style=\"font-size:12px;border-top:solid 1px black\">1</td>
-        <td align=\"center\"  style=\"font-size:12px;border-top:solid 1px black\">2</td>
-        <td align=\"center\"  style=\"font-size:12px;border-top:solid 1px black\">3</td>
-        <td align=\"center\"  style=\"font-size:12px;border-top:solid 1px black\">4</td>
-        <td align=\"center\"  style=\"font-size:12px;border-top:solid 1px black\">5</td>
-        <td align=\"center\"  style=\"font-size:12px;border-top:solid 1px black\">6</td>
-        </tr>
-        </thead>";
-        $persen = 0;
         $totalanggaran = 0;
         $totalrealisasi = 0;
-        $persentot = 0;
-        // $hasill=0;
-        // $dataaaaaaa=0;
-        foreach ($dataisian->result_array() as $resulte) {
-            //$persen = $resulte['realisasi'] / $resulte['anggaran'] * 100 ;
-            if ($resulte['realisasi'] == 0) {
-                $persen = 0;
-            } else if ($resulte['anggaran'] == 0) {
-                $persen = 100;
-            } else {
-                $persen = ($resulte['realisasi'] / $resulte['anggaran']) * 100;
-            }
 
-            $hasill = ($resulte['anggaran'] < $resulte['realisasi']) ?  '(' . number_format($resulte['realisasi'], 2, ",", ".") . ')' : number_format($resulte['realisasi'], 2, ",", ".");
-            // " . number_format($resulte['anggaran'] - $resulte['realisasi'], 2, ",", ".") . "
-            $hasill1 = ($resulte['anggaran'] < $resulte['realisasi']) ?  '(' . number_format($resulte['anggaran'] - $resulte['realisasi'], 2, ",", ".") . ')' : number_format($resulte['anggaran'] - $resulte['realisasi'], 2, ",", ".");
-            $hasil = ($resulte['urut'] == '1') ? $resulte['kd_sub_kegiatan'] . '<br>' . $resulte['nm_sub_kegiatan'] : null;
-            if ($resulte['urut'] == '1' && substr($resulte['kd_rek6'], 0, 1) == '5') {
-                $totalanggaran += $resulte['anggaran'];
-                $totalrealisasi += $resulte['realisasi'];
-                if($totalrealisasi == 0) {
-                    $persentot = 0;
-                } else {
-                    $persentot = $totalrealisasi / $totalanggaran * 100;
-                }
-            }
+        foreach ($dataGabungan as $r) {
+
+            $selisih = $r['anggaran'] - $r['realisasi'];
+            $persen = ($r['anggaran'] == 0) ? 0 : ($r['realisasi'] / $r['anggaran']) * 100;
+
+            $totalanggaran += $r['anggaran'];
+            $totalrealisasi += $r['realisasi'];
+
             $cRet .= "<tr>
-            <td align=\"left\"  style=\"font-size:12px;border-top:solid 1px black\"> $hasil</td>
-            <td align=\"left\"  style=\"font-size:12px;border-top:solid 1px black\">" . $resulte['kd_rek6'] . "</td>
-            <td align=\"left\"  style=\"font-size:12px;border-top:solid 1px black\">" . $resulte['nm_rek6'] . "</td>
-            <td align=\"left\"  style=\"font-size:12px;border-top:solid 1px black\">" . number_format($resulte['anggaran'], 2, ",", ".") . "</td>
-            <td align=\"left\"  style=\"font-size:12px;border-top:solid 1px black\">". number_format($resulte['realisasi'],2,",",".") ."</td>
-            <td align=\"left\"  style=\"font-size:12px;border-top:solid 1px black\">$hasill1</td>
+            <td align=\"left\"  style=\"font-size:12px;border-top:solid 1px black\"> {$r['nm_sub_kegiatan']}</td>
+            <td align=\"left\"  style=\"font-size:12px;border-top:solid 1px black\">{$r['kd_rek6']}</td>
+            <td align=\"left\"  style=\"font-size:12px;border-top:solid 1px black\">{$r['nm_rek6']}</td>
+            <td align=\"left\"  style=\"font-size:12px;border-top:solid 1px black\">" . number_format($r['anggaran'], 2, ",", ".") . "</td>
+            <td align=\"left\"  style=\"font-size:12px;border-top:solid 1px black\">". number_format($r['realisasi'],2,",",".") ."</td>
+            <td align=\"left\"  style=\"font-size:12px;border-top:solid 1px black\">".number_format($selisih,2,",",".") ."</td>
             <td align=\"left\"  style=\"font-size:12px;border-top:solid 1px black\">" . number_format($persen, 2, ",", ".") . "</td>
             </tr>";
         }
+
+        $persentot = ($totalanggaran == 0) ? 0 : ($totalrealisasi / $totalanggaran) * 100;
+
         $cRet .= "<tr>
         <td align=\"left\" colspan=\"3\" style=\"font-size:12px;border-top:solid 1px black\">Total Belanja</td>
         <td align=\"left\"  style=\"font-size:12px;border-top:solid 1px black\">" . number_format($totalanggaran, 2, ",", ".") . "</td>
@@ -215,7 +267,7 @@ class LraController extends CI_Controller
         </tr>";
         $cRet .= " </table>";
 
-
+        // ================= TTD =================
         $cRet .= "<table style=\"border-collapse:collapse;\" width=\"100%\" align=\"center\" border=\"0\" cellspacing=\"0\" cellpadding=\"4\">
         <tr>
         <td align=\"center\" width=\"50%\"></td>
@@ -245,14 +297,10 @@ class LraController extends CI_Controller
             </table>";
 
         if ($print == 0) {
-            $data['prev'] = $cRet;
-            echo ("<title>LRA</title>");
+            echo "<title>LRA</title>";
             echo $cRet;
-        } else if ($print == '1') {
-            $this->support->_mpdf_margin('', $cRet, 10, 10, 10, '0');
-        } else if ($print == '2') {
-            echo 'Sedang Perbaikan';
-        } else {
+        } else if ($print == 1) {
+            $this->support->_mpdf_margin('', $cRet, 10, 10, 10, 0);
         }
     }
 }

@@ -417,24 +417,45 @@ class BKUController extends CI_Controller
         // $hasil5 = $this->db->query($csql);
         // $trh5 = $hasil5->row();
 
+        $logo = FCPATH.'assets/images/logo_melawi.jpg';
         $cRet = '';
-        $cRet .= "<table style=\"border-collapse:collapse;font-family: Times New Roman; font-size:12px\" width=\"100%\" align=\"center\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">
-                    <tr>
-                        <td rowspan=\"5\" align=\"left\" width=\"7%\">
-                        <img src=\"" . base_url() . "/image/melawi.png\"  width=\"75\" height=\"100\" />
-                        </td>
-                        <td align=\"left\" style=\"font-size:14px\" width=\"93%\">&nbsp;</td>
-                        </tr>
-                        <tr>
-                        <td align=\"left\" style=\"font-size:14px\" width=\"93%\">&nbsp;&nbsp;&nbsp;&nbsp;<strong>PEMERINTAH KABUPATEN MELAWI </strong></td></tr>
-                        <tr>
-                        <td align=\"left\" style=\"font-size:14px\" >&nbsp;&nbsp;&nbsp;&nbsp;<strong>SKPD " . strtoupper($trh4->nm_skpd) . " </strong></td></tr>
-                        <tr>
-                        <td align=\"left\" style=\"font-size:14px\" >&nbsp;&nbsp;&nbsp;&nbsp;<strong>TAHUN ANGGARAN $thn_ang</strong></td></tr>
-                        <tr>
-                        <td align=\"left\" style=\"font-size:14px\" >&nbsp;&nbsp;&nbsp;&nbsp;<strong>&nbsp;</strong></td></tr>
-                        </table>
-                        ";
+        if ($print == 1){
+            $cRet .= "<table style=\"border-collapse:collapse;font-family: Times New Roman; font-size:12px\" width=\"100%\" align=\"center\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">
+            <tr>
+                <td rowspan=\"5\" align=\"left\" width=\"7%\">
+                <img src=\"$logo\" width=\"75\" height=\"100\" />
+                </td>
+                <td align=\"left\" style=\"font-size:14px\" width=\"93%\">&nbsp;</td>
+                </tr>
+                <tr>
+                <td align=\"left\" style=\"font-size:14px\" width=\"93%\">&nbsp;&nbsp;&nbsp;&nbsp;<strong>PEMERINTAH KABUPATEN MELAWI </strong></td></tr>
+                <tr>
+                <td align=\"left\" style=\"font-size:14px\" >&nbsp;&nbsp;&nbsp;&nbsp;<strong>SKPD " . strtoupper($trh4->nm_skpd) . " </strong></td></tr>
+                <tr>
+                <td align=\"left\" style=\"font-size:14px\" >&nbsp;&nbsp;&nbsp;&nbsp;<strong>TAHUN ANGGARAN $thn_ang</strong></td></tr>
+                <tr>
+                <td align=\"left\" style=\"font-size:14px\" >&nbsp;&nbsp;&nbsp;&nbsp;<strong>&nbsp;</strong></td></tr>
+                </table>
+                ";
+        } else {
+            $cRet .= "<table style=\"border-collapse:collapse;font-family: Times New Roman; font-size:12px\" width=\"100%\" align=\"center\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">
+            <tr>
+                <td rowspan=\"5\" align=\"left\" width=\"7%\">
+                <img src=\"" . base_url() . "image/melawi.png\"  width=\"75\" height=\"100\" />
+                </td>
+                <td align=\"left\" style=\"font-size:14px\" width=\"93%\">&nbsp;</td>
+                </tr>
+                <tr>
+                <td align=\"left\" style=\"font-size:14px\" width=\"93%\">&nbsp;&nbsp;&nbsp;&nbsp;<strong>PEMERINTAH KABUPATEN MELAWI </strong></td></tr>
+                <tr>
+                <td align=\"left\" style=\"font-size:14px\" >&nbsp;&nbsp;&nbsp;&nbsp;<strong>SKPD " . strtoupper($trh4->nm_skpd) . " </strong></td></tr>
+                <tr>
+                <td align=\"left\" style=\"font-size:14px\" >&nbsp;&nbsp;&nbsp;&nbsp;<strong>TAHUN ANGGARAN $thn_ang</strong></td></tr>
+                <tr>
+                <td align=\"left\" style=\"font-size:14px\" >&nbsp;&nbsp;&nbsp;&nbsp;<strong>&nbsp;</strong></td></tr>
+                </table>
+                ";
+        }
 
         $cRet .= "<table style=\"border-collapse:collapse;\" width=\"100%\" align=\"center\" border=\"1\" cellspacing=\"1\" cellpadding=\"1\">
             <tr>

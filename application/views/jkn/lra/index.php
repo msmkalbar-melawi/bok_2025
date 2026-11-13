@@ -30,16 +30,32 @@
 </head>
 
 <body>
-
     <div id="content">
-
         <LEGEND>CETAK LAPORAN JKN/BOK</LEGEND>
         <p align="right">
         <table id="sp2d" title="Cetak" style="width:100%;height:200px;">
             <tr>
                 <td width="20%">SKPD</td>
-                <td><input type="text" id="skpd" style="width: 170px;" readonly />&nbsp;&nbsp;
-                    <input type="text" id="nm_skpd" style="width: 170px;" readonly />
+                <td>
+                    <!-- <input type="text" id="skpd" style="width: 170px;" readonly />&nbsp;&nbsp; -->
+                    <!-- <input type="text" id="nm_skpd" style="width: 170px;" readonly /> -->
+                    <?php if (!empty($is_admin) && $is_admin): ?>
+
+                    <select id="skpd" style="width:170px;">
+                        <option value="ALL">-- Semua SKPD --</option>
+                        <?php foreach ($list_skpd as $s): ?>
+                            <option value="<?= $s->kd_skpd ?>">
+                                <?= $s->nm_skpd ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+
+                    <?php else: ?>
+
+                    <input type="text" id="skpd" style="width:170px;" readonly />
+                    <input type="text" id="nm_skpd" style="width:170px;" readonly />
+
+                    <?php endif; ?>
                 </td>
             </tr>
             <tr>
@@ -167,39 +183,37 @@
     });
 
     function cetak(ctk) {
-        var periode1 = $('#periode1').datebox('getValue');
-        var periode2 = $('#periode2').datebox('getValue');
-        var tgl_ttd = $('#tgl_ttd').datebox('getValue');
-        var ttd = $("#ttd").combogrid("getValue");
-        var jenis = $("#jenis").val();
-        var anggaran = $("#anggaran").val();
-        if (periode1 == '') {
-            alert('Isi periode terlebih dahulu');
-            return;
-        }
-        if (periode2 == '') {
-            alert('Isi periode terlebih dahulu');
-            return;
-        }
-        if (tgl_ttd == '') {
-            alert('Isi tanggal tanda tangan terlebih dahulu');
-            return;
-        }
-        if (ttd == '') {
-            alert('Pilih nama tanda tangan terlebih dahulu');
-            return;
-        }
-        if (jenis == '') {
-            alert('Pilih jenis terlebih dahulu');
-            return;
-        }
-        if (!anggaran) {
-           return alert('Silahkan pilih jenis anggaran') 
+
+        var kd_skpd = $('#skpd').val();
+        var semua = 0;
+
+        if (kd_skpd === 'ALL') {
+            semua = 1;
+            kd_skpd = '';
         }
 
-        urll = "<?php echo base_url(); ?>index.php/jkn/LraController/laporan";
-        window.open(urll + '?periode1=' + periode1 + '&periode2=' + periode2 + '&tgl_ttd=' + tgl_ttd + '&ttd=' + ttd + '&jenis=' + jenis + '&ctk=' + ctk + '&anggaran='+anggaran, '_blank');
-        window.focus();
+        var periode1 = $('#periode1').datebox('getValue');
+        var periode2 = $('#periode2').datebox('getValue');
+        var tgl_ttd  = $('#tgl_ttd').datebox('getValue');
+        var ttd      = $("#ttd").combogrid("getValue");
+        var jenis    = $("#jenis").val();
+        var anggaran = $("#anggaran").val();
+
+        var urll = "<?php echo base_url(); ?>index.php/jkn/LraController/laporan";
+
+        window.open(
+            urll +
+            '?periode1=' + periode1 +
+            '&periode2=' + periode2 +
+            '&tgl_ttd=' + tgl_ttd +
+            '&ttd=' + ttd +
+            '&jenis=' + jenis +
+            '&ctk=' + ctk +
+            '&anggaran=' + anggaran +
+            '&kd_skpd=' + kd_skpd +
+            '&semua=' + semua,
+            '_blank'
+        );
     }
 </script>
 
