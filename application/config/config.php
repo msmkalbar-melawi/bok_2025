@@ -14,7 +14,7 @@ date_default_timezone_set('Asia/Pontianak');
 | path to your installation.
 |
 */
-$config['base_url']	= '';
+$config['base_url'] = 'https://simakda.melawikab.go.id/bok_2025/';
 
 /*
 |--------------------------------------------------------------------------
@@ -180,7 +180,7 @@ $config['directory_trigger']	= 'd'; // experimental not currently in use
 | your log files will fill up very fast.
 |
 */
-$config['log_threshold'] = 0;
+$config['log_threshold'] = 4;
 
 /*
 |--------------------------------------------------------------------------
@@ -244,12 +244,12 @@ $config['encryption_key'] = 'gdfghbfsgrfrddf85485484854xvcdasfewgfreh';
 | 'sess_time_to_update'		= how many seconds between CI refreshing Session Information
 |
 */
-$config['sess_cookie_name']		= 'simakdaskpd2021_session';
+$config['sess_cookie_name']		= 'jknbok2025_session';
 $config['sess_expiration']		= 0;
 $config['sess_expire_on_close']	= FALSE;
 $config['sess_encrypt_cookie']	= FALSE;
 $config['sess_use_database']	= FALSE;
-$config['sess_table_name']		= 'simakdaskpd2021_session';
+$config['sess_table_name']		= 'jknbok2025_session';
 $config['sess_match_ip']		= FALSE;
 $config['sess_match_useragent']	= TRUE;
 $config['sess_time_to_update']	= 86400;
@@ -267,8 +267,8 @@ $config['sess_time_to_update']	= 86400;
 */
 $config['cookie_prefix']	= "";
 $config['cookie_domain']	= "";
-$config['cookie_path']		= "/";
-$config['cookie_secure']	= FALSE;
+$config['cookie_path']		= "/bok_2025/";
+$config['cookie_secure']	= TRUE;
 
 /*
 |--------------------------------------------------------------------------

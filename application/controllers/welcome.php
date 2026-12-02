@@ -101,38 +101,52 @@ class Welcome extends CI_Controller {
  
 
 	public function ceklogin(){
-		/*$user=$this->session->userdata('pcNama');
-		if ($user==''){
-			echo '1';
-		}else{
-			echo '0';
-		}*/
-		
-		$user=$this->session->userdata('pcNama');
-		$cing		=	"SELECT status,kunci,session_id FROM [user] WHERE user_name = '$user'";
-		$cek_bar	=	$this->db->query($cing);
-			if($cek_bar->num_rows()>0){
-				foreach ($cek_bar->result() as $row){
-					$kunci     = $row->kunci;
-					$session_id = $row->session_id;
-				}
-			}else{
-				$kunci = '';
-			}
-		
-		if ($kunci=='1'){
-			$this->login_model->logout();
-			//$this->template->set('title', 'SIMAKDA SKPD');
-			//$data['pesan'] = 'Username dan Password Salah !!';
-			//$this->template->load('template_login', 'login',$data);
-		   echo '1';
-		} else if ($session_id != $this->session->userdata('session_id')
-			&& $this->session->userdata('pcNama') != 'adminopd') {
-			$this->login_model->logout();
-			echo '1';
-		} else{
-			echo '0';
-		}	
+		$user = $this->session->userdata('pcNama');
+
+    // Jika belum login
+    if (empty($user)) {
+        echo '1';
+        return;
+    }
+
+    // Gunakan parameter binding
+    $query = $this->db->query(
+        "SELECT status, kunci, session_id
+         FROM [user]
+         WHERE user_name = ?",
+        array($user)
+    );
+
+    // Jika pengguna tidak ditemukan
+    if ($query->num_rows() == 0) {
+        echo '1';
+        return;
+    }
+
+    $row = $query->row();
+
+    $kunci = trim($row->kunci);
+    $session_id = $row->session_id;
+
+    // Akun dikunci
+    if ($kunci == '1') {
+        $this->login_model->logout();
+        echo '1';
+        return;
+    }
+
+    // Session tidak sesuai
+    if (
+        $session_id != $this->session->userdata('session_id')
+        && $user != 'adminopd'
+    ) {
+        $this->login_model->logout();
+        echo '1';
+        return;
+    }
+
+    // Session valid
+    echo '0';
 	}
 
 }

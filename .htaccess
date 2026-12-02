@@ -1,9 +1,29 @@
+# <IfModule mod_rewrite.c>
+# 	RewriteEngine on
+# 	ServerSignature Off
+# 	Options All -Indexes
+# 	RewriteCond $1 !^(index\.php|resources|robots\.txt)
+# 	RewriteCond %{REQUEST_FILENAME} !-f
+# 	RewriteCond %{REQUEST_FILENAME} !-d
+# 	RewriteRule ^(.*)$ index.php?/$1 [L,QSA]
+# </IfModule>
+
+
+
 <IfModule mod_rewrite.c>
-	RewriteEngine on
-	ServerSignature Off
-	Options All -Indexes
-	RewriteCond $1 !^(index\.php|resources|robots\.txt)
-	RewriteCond %{REQUEST_FILENAME} !-f
-	RewriteCond %{REQUEST_FILENAME} !-d
-	RewriteRule ^(.*)$ index.php?/$1 [L,QSA]
+    RewriteEngine On
+    # RewriteBase /
+
+    # Hilangkan index.php dari URL
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.*)$ index.php/$1 [L,QSA]
 </IfModule>
+
+# Nonaktifkan directory listing
+Options -Indexes
+
+# Lindungi file konfigurasi
+<FilesMatch "^(\.env|composer\.(json|lock)|\.htaccess)$">
+    Require all denied
+</FilesMatch>
