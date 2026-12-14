@@ -537,8 +537,13 @@ class Tukd_model extends CI_Model
 */
     function  tanggal_format_indonesia($tgl)
     {
-
+        if (empty($tgl)) {
+            return '';
+        }
         $tanggal  = explode('-', $tgl);
+        if (count($tanggal) < 3) {
+            return $tgl;
+        }
         $bulan  = $this->getBulan($tanggal[1]);
         $tahun  =  $tanggal[0];
         return  $tanggal[2] . ' ' . $bulan . ' ' . $tahun;
@@ -546,8 +551,13 @@ class Tukd_model extends CI_Model
 
     function  tanggal_ind($tgl)
     {
-
+        if (empty($tgl)) {
+            return '';
+        }
         $tanggal  = explode('-', $tgl);
+        if (count($tanggal) < 3) {
+            return $tgl;
+        }
         $bulan  = $tanggal[1];
         $tahun  =  $tanggal[0];
         return  $tanggal[2] . '-' . $bulan . '-' . $tahun;
